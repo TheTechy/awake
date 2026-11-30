@@ -5,3 +5,7 @@ buildServer.json
 .build/
 .swiftpm/
 xcuserdata/
+
+# Local reference files
+all.png
+awake-kickoff.zip

@@ -1,6 +1,6 @@
 name: Awake
 options:
-  bundleIdPrefix: io.github.TheTechy # change to io.github.<your-github-username>
+  bundleIdPrefix: io.github.TheTechy
   deploymentTarget:
     macOS: "26.0"
   createIntermediateGroups: true

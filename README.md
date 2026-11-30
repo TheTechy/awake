@@ -6,8 +6,15 @@
 
 Awake is a small macOS menu bar app that keeps your Mac (and optionally the display) awake: for a set time, until a set time, while a specific app is running, or until you turn it off. It's a native replacement for running `caffeinate` in Terminal.
 
-<!-- TODO: add a screenshot of the popover, e.g. Design/Screenshot.png -->
-<p align="center"><em>Screenshot coming soon.</em></p>
+<p align="center">
+  <img src="Screenshots/popover.png" width="380" alt="The Awake popover: Keep awake switch, quick durations, Until and While app runs rows, and Keep display on">
+</p>
+
+It lives in the menu bar as a coffee bean: an outline when off, solid when on, with the time left beside it.
+
+<p align="center">
+  <img src="Screenshots/menu-bar.png" width="680" alt="The macOS menu bar with the Awake coffee bean icon">
+</p>
 
 ## Features
 
@@ -23,6 +30,13 @@ Awake is a small macOS menu bar app that keeps your Mac (and optionally the disp
 
 Closing the lid on battery (without an external display) will still sleep your Mac. macOS doesn't allow apps to prevent that.
 
+<details>
+<summary>Settings</summary>
+<p align="center">
+  <img src="Screenshots/popover-and-settings.png" width="460" alt="The Awake Settings window: launch at login, hotkey, default mode, battery cut-off, notifications and menu bar options">
+</p>
+</details>
+
 ## Requirements
 
 - macOS 26 or later
@@ -34,7 +48,7 @@ No Apple Developer account is needed. The app is signed ad hoc ("Sign to Run Loc
 ## Build from source
 
 ```sh
-git clone https://github.com/<you>/awake.git
+git clone https://github.com/TheTechy/awake.git
 cd awake
 brew install xcodegen
 make run

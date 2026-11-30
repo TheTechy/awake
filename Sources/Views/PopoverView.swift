@@ -14,6 +14,7 @@ struct PopoverView: View {
             VStack(alignment: .leading, spacing: 10) {
                 QuickDurationsRow(controller: controller)
                 UntilTimeRow(controller: controller)
+                WhileAppRow(controller: controller)
             }
             Divider()
             Toggle("Keep display on", isOn: Binding(

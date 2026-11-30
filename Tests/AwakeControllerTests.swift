@@ -7,6 +7,7 @@ struct AwakeControllerTests {
     let assertions = FakeAssertionProvider()
     let clock = FakeClock(TestCalendar.date(hour: 10, minute: 0))
     let wake = FakeWakeObserver()
+    let apps = FakeAppWatcher()
 
     /// A controller whose scheduler never fires on its own; tests drive it with `tick()`.
     func makeController(keepDisplayOn: Bool = true) -> AwakeController {
@@ -17,7 +18,8 @@ struct AwakeControllerTests {
             clock: { clock.date },
             sleep: { _ in try await Task.sleep(for: .seconds(3600)) },
             calendar: TestCalendar.utc,
-            wakeObserver: wake
+            wakeObserver: wake,
+            appWatcher: apps
         )
     }
 
@@ -161,7 +163,8 @@ struct AwakeControllerTests {
             clock: { clock.date },
             sleep: { clock.advance(by: $0) }, // "Sleeping" just moves the fake clock on.
             calendar: TestCalendar.utc,
-            wakeObserver: wake
+            wakeObserver: wake,
+            appWatcher: apps
         )
         controller.start(.duration(.seconds(150)))
 

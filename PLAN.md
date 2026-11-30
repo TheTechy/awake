@@ -168,10 +168,16 @@ xcuserdata/
 
 ## Milestone 4: While app is running
 
-- [ ] App picker listing `NSWorkspace.shared.runningApplications` where `activationPolicy == .regular`, with icon and name, sorted by name
-- [ ] `AppTerminationWatching` based on `didTerminateApplicationNotification`, matching on bundle ID
-- [ ] Refuse to start if the app isn't running, with an inline message
-- [ ] Tests with a fake watcher
+- [x] App picker listing `NSWorkspace.shared.runningApplications` where `activationPolicy == .regular`, with icon and name, sorted by name
+- [x] `AppTerminationWatching` based on `didTerminateApplicationNotification`, matching on bundle ID
+- [x] Refuse to start if the app isn't running, with an inline message
+- [x] Tests with a fake watcher
+
+**Notes (Milestone 4):**
+- `AppTerminationWatching` also has `isRunning(bundleID:)` (for the refusal check) and `stopWatching()`. Watching follows the mode: it starts on `.whileRunning` and stops when the mode changes or stops.
+- When the app quits, Awake checks `isRunning` again before stopping, so it stays on while another copy of the same bundle ID runs.
+- The picker list is `RunningAppsList`, an `@Observable` list that refreshes when apps launch, quit or activate. It leaves out Awake itself and repeat bundle IDs.
+- The chosen app's name is remembered, so if the app quits before you press Start, Start shows "X isn’t running." rather than silently doing nothing. A refusal keeps the current mode.
 
 **Check by hand:** choose TextEdit, then quit TextEdit. Awake turns off within 2 s.
 

@@ -23,6 +23,7 @@ final class AwakeController {
     @ObservationIgnored private let sleep: Sleep
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let wakeObserver: (any WakeObserving)?
+    @ObservationIgnored private let appWatcher: any AppTerminationWatching
     @ObservationIgnored private var assertion: (any PowerAssertionHolding)?
     @ObservationIgnored private var scheduler: Task<Void, Never>?
     @ObservationIgnored private let logger = AppLog.logger(for: AwakeController.self)
@@ -33,7 +34,8 @@ final class AwakeController {
         clock: @escaping @MainActor () -> Date = { Date() },
         sleep: @escaping Sleep = { try await Task.sleep(for: $0) },
         calendar: Calendar = .current,
-        wakeObserver: (any WakeObserving)? = SystemWakeObserver()
+        wakeObserver: (any WakeObserving)? = SystemWakeObserver(),
+        appWatcher: any AppTerminationWatching = AppTerminationWatcher()
     ) {
         self.assertions = assertions
         self.keepDisplayOn = keepDisplayOn
@@ -41,6 +43,7 @@ final class AwakeController {
         self.sleep = sleep
         self.calendar = calendar
         self.wakeObserver = wakeObserver
+        self.appWatcher = appWatcher
         self.now = clock()
         wakeObserver?.observeWake { [weak self] in self?.handleWake() }
     }
@@ -53,8 +56,14 @@ final class AwakeController {
     }
 
     /// Starts a mode, replacing any current one.
+    /// Refuses (keeping the current mode) if a "while running" app isn't running.
     func start(_ request: AwakeRequest) {
         now = clock()
+        if case .whileRunning(let bundleID, let name) = request, !appWatcher.isRunning(bundleID: bundleID) {
+            errorMessage = "\(name) isn’t running."
+            logger.info("Refused: \(bundleID, privacy: .public) isn't running")
+            return
+        }
         activate(request.mode(now: now, calendar: calendar))
     }
 
@@ -63,6 +72,7 @@ final class AwakeController {
         assertion = nil
         mode = .off
         reschedule()
+        updateAppWatch()
         logger.info("Stopped (\(reason.rawValue, privacy: .public))")
     }
 
@@ -117,6 +127,26 @@ final class AwakeController {
         }
         now = clock()
         reschedule()
+        updateAppWatch()
+    }
+
+    /// Watches the app for `.whileRunning`; stops watching otherwise.
+    private func updateAppWatch() {
+        guard case .whileRunning(let bundleID, _) = mode else {
+            appWatcher.stopWatching()
+            return
+        }
+        appWatcher.watch(bundleID: bundleID) { [weak self] in
+            self?.appTerminated(bundleID: bundleID)
+        }
+        // In case it quit between the check in `start` and now.
+        appTerminated(bundleID: bundleID)
+    }
+
+    /// Stops when the last copy of the watched app has quit.
+    private func appTerminated(bundleID: String) {
+        guard case .whileRunning(bundleID, _) = mode, !appWatcher.isRunning(bundleID: bundleID) else { return }
+        stop(reason: .appQuit)
     }
 
     /// One task per mode: sleeps until the end or the next minute boundary, then ticks.

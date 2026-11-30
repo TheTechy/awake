@@ -59,6 +59,37 @@ final class FakeWakeObserver: WakeObserving {
     }
 }
 
+@MainActor
+final class FakeAppWatcher: AppTerminationWatching {
+    var running: [String: Int] = [:] // bundle ID → number of running copies
+    private(set) var watchedBundleID: String?
+    private var onTerminate: (@MainActor () -> Void)?
+
+    func isRunning(bundleID: String) -> Bool {
+        running[bundleID, default: 0] > 0
+    }
+
+    func watch(bundleID: String, onTerminate: @escaping @MainActor () -> Void) {
+        watchedBundleID = bundleID
+        self.onTerminate = onTerminate
+    }
+
+    func stopWatching() {
+        watchedBundleID = nil
+        onTerminate = nil
+    }
+
+    func launch(_ bundleID: String) {
+        running[bundleID, default: 0] += 1
+    }
+
+    /// Quits one copy and posts a termination if it's the watched app.
+    func quit(_ bundleID: String) {
+        running[bundleID, default: 0] -= 1
+        if bundleID == watchedBundleID { onTerminate?() }
+    }
+}
+
 enum TestCalendar {
     static let utc: Calendar = {
         var calendar = Calendar(identifier: .gregorian)

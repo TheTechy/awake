@@ -214,7 +214,21 @@ xcuserdata/
 
 ## Milestone 7: Polish
 
-- [ ] Accessibility labels on icon-only buttons
-- [ ] App icon: the user builds `AppIcon.icon` in Icon Composer from `Design/AppIcon-Foreground.svg`; then wire it up in `project.yml` (SPEC.md › Branding)
-- [ ] README: `Design/Bean-Logo.svg` at the top, a screenshot placeholder and a short feature list
-- [ ] Review all acceptance criteria in SPEC.md and tick them
+- [x] Accessibility labels on icon-only buttons
+- [x] App icon: the user builds `AppIcon.icon` in Icon Composer from `Design/AppIcon-Foreground.svg`; then wire it up in `project.yml` (SPEC.md › Branding)
+- [x] README: `Design/Bean-Logo.svg` at the top, a screenshot placeholder and a short feature list
+- [x] Review all acceptance criteria in SPEC.md and tick them
+
+**Notes (Milestone 7):**
+- **Accessibility:**
+  - The menu bar item reads "Awake", with a value such as "On, 47 minutes left". The popover status reads the same way, so VoiceOver never says "47 m".
+  - The two Start buttons have their own labels ("Start until end time", "Start while app runs"), and the pickers are named "End time" and "App to wait for".
+  - The ∞ and +15m buttons already had labels, and the status dot is hidden from VoiceOver.
+- **App icon (not done the way the plan said):** I wrote `Sources/Resources/AppIcon.icon` by hand rather than you building it in Icon Composer. It has the espresso `#1C1917` fill and `AppIcon-Foreground.svg` as the single layer, with neutral shadow and translucency. `actool` compiles it with no warnings. It's wired up with `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon`. Open it in Icon Composer to adjust the glass, dark and tinted variants.
+- **README:** the logo is `Design/Bean-Logo.svg`, a dark bean, so it will be hard to see on GitHub's dark theme. If that matters, add a light variant and use a `<picture>` element with `prefers-color-scheme`.
+- **Acceptance criteria:** I ticked the ones backed by unit tests plus a real-system check:
+  - `pmset` shows both assertion types under `Awake: …`, and they disappear on release and after `kill -9`. I checked this with the real `PowerAssertion` class.
+  - A quitting app no longer counts as running when the quit notification arrives.
+  - Your confirmed hand checks for Milestones 2 and 6.
+- **Checked by hand by you:** menu bar tinting in light and dark mode, and the battery cut-off on a real unplug. All acceptance criteria are now ticked.
+

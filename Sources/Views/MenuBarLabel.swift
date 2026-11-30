@@ -14,8 +14,8 @@ struct MenuBarLabel: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(controller.isActive ? "Awake, on" : "Awake, off")
-        .accessibilityValue(text ?? "")
+        .accessibilityLabel("Awake")
+        .accessibilityValue(LabelFormatter.spokenStatus(mode: controller.mode, remaining: controller.remaining))
     }
 
     private var text: String? {

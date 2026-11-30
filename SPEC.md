@@ -162,12 +162,12 @@ Design/                       // source artwork (not built)
 
 ## Acceptance criteria
 
-- [ ] With **1h** chosen, `pmset -g assertions` lists an `Awake:` assertion of the right type. It disappears within 2 s of the end time, or of switching off.
-- [ ] **Until time** ends at the chosen time, and a time already past today rolls to tomorrow.
-- [ ] **Indefinitely** stays on until switched off from the popover or the hotkey.
-- [ ] Toggling **Keep display on** while active swaps the assertion type (visible in `pmset`).
-- [ ] **While app is running** ends within 2 s of that app quitting.
-- [ ] Quitting Awake while active removes the assertion (OS behaviour, verified once).
-- [ ] The label shows the outline bean when off and the solid bean when on, tinted correctly in light and dark mode, plus the correct remaining time. The countdown never goes negative.
-- [ ] The battery cut-off triggers on battery below the threshold and never triggers on AC power.
-- [ ] Unit tests cover: mode transitions, extend, until-time rolling to tomorrow, end-after-sleep, battery cut-off rule, label formatting.
+- [x] With **1h** chosen, `pmset -g assertions` lists an `Awake:` assertion of the right type. It disappears within 2 s of the end time, or of switching off.
+- [x] **Until time** ends at the chosen time, and a time already past today rolls to tomorrow.
+- [x] **Indefinitely** stays on until switched off from the popover or the hotkey.
+- [x] Toggling **Keep display on** while active swaps the assertion type (visible in `pmset`).
+- [x] **While app is running** ends within 2 s of that app quitting.
+- [x] Quitting Awake while active removes the assertion (OS behaviour, verified once).
+- [x] The label shows the outline bean when off and the solid bean when on, tinted correctly in light and dark mode, plus the correct remaining time. The countdown never goes negative.
+- [x] The battery cut-off triggers on battery below the threshold and never triggers on AC power.
+- [x] Unit tests cover: mode transitions, extend, until-time rolling to tomorrow, end-after-sleep, battery cut-off rule, label formatting.

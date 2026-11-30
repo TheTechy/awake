@@ -43,6 +43,7 @@ struct PopoverView: View {
             Text(LabelFormatter.statusText(mode: controller.mode, remaining: controller.remaining))
                 .font(.callout.monospacedDigit())
                 .foregroundStyle(.secondary)
+                .accessibilityLabel(LabelFormatter.spokenStatus(mode: controller.mode, remaining: controller.remaining))
         }
     }
 

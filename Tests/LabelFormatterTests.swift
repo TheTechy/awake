@@ -60,3 +60,28 @@ struct LabelFormatterTests {
         #expect(tomorrow.hasPrefix("Ends tomorrow "))
     }
 }
+
+struct SpokenLabelTests {
+    private static let cases: [(seconds: Int, expected: String)] = [
+        (47 * 60, "47 minutes"),
+        (30, "1 minute"),
+        (60 * 60, "1 hour"),
+        (72 * 60, "1 hour 12 minutes"),
+        (2 * 60 * 60 + 60, "2 hours 1 minute"),
+        (-5, "0 minutes"),
+    ]
+
+    @Test(arguments: cases)
+    func spokenRemaining(_ testCase: (seconds: Int, expected: String)) {
+        #expect(LabelFormatter.spokenRemaining(.seconds(testCase.seconds)) == testCase.expected)
+    }
+
+    @Test func spokenStatus() {
+        #expect(LabelFormatter.spokenStatus(mode: .off, remaining: nil) == "Off")
+        #expect(LabelFormatter.spokenStatus(mode: .indefinite, remaining: nil) == "On, indefinitely")
+        #expect(LabelFormatter.spokenStatus(mode: .whileRunning(bundleID: "a", name: "TextEdit"), remaining: nil)
+            == "On, while TextEdit is running")
+        #expect(LabelFormatter.spokenStatus(mode: .duration(end: Date()), remaining: .seconds(47 * 60))
+            == "On, 47 minutes left")
+    }
+}

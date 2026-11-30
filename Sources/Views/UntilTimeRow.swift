@@ -10,13 +10,14 @@ struct UntilTimeRow: View {
             Text("Until…")
                 .foregroundStyle(.secondary)
             Spacer()
-            DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
+            DatePicker("End time", selection: $time, displayedComponents: .hourAndMinute)
                 .labelsHidden()
                 .datePickerStyle(.stepperField)
             Button("Start") {
                 let parts = Calendar.current.dateComponents([.hour, .minute], from: time)
                 controller.start(.until(hour: parts.hour ?? 0, minute: parts.minute ?? 0))
             }
+            .accessibilityLabel("Start until end time")
             .buttonStyle(.bordered)
             .controlSize(.small)
         }

@@ -5,14 +5,33 @@ enum LabelFormatter {
     /// Remaining time rounded up to the minute: `47m`, `1h`, `1h 12m`.
     /// Rounding up means the last minute shows `1m`, never `0m`.
     static func remainingText(_ remaining: Duration) -> String {
-        let seconds = max(0, (remaining.timeInterval * 1000).rounded() / 1000)
-        let minutes = Int((seconds / 60).rounded(.up))
-        let hours = minutes / 60
-        let leftover = minutes % 60
+        let (hours, leftover) = hoursAndMinutes(remaining)
         switch (hours, leftover) {
         case (0, _): return "\(leftover)m"
         case (_, 0): return "\(hours)h"
         default: return "\(hours)h \(leftover)m"
+        }
+    }
+
+    /// Spoken form for VoiceOver: `47 minutes`, `1 hour`, `1 hour 12 minutes`.
+    static func spokenRemaining(_ remaining: Duration) -> String {
+        let (hours, leftover) = hoursAndMinutes(remaining)
+        let hourText = "\(hours) \(hours == 1 ? "hour" : "hours")"
+        let minuteText = "\(leftover) \(leftover == 1 ? "minute" : "minutes")"
+        switch (hours, leftover) {
+        case (0, _): return minuteText
+        case (_, 0): return hourText
+        default: return "\(hourText) \(minuteText)"
+        }
+    }
+
+    /// Spoken status for VoiceOver: `Off`, `On`, `On, indefinitely`, `On, 47 minutes left`.
+    static func spokenStatus(mode: AwakeMode, remaining: Duration?) -> String {
+        switch mode {
+        case .off: "Off"
+        case .indefinite: "On, indefinitely"
+        case .whileRunning(_, let name): "On, while \(name) is running"
+        case .duration, .until: remaining.map { "On, \(spokenRemaining($0)) left" } ?? "On"
         }
     }
 
@@ -55,5 +74,12 @@ enum LabelFormatter {
             what = "While \(name) is running"
         }
         return "\(what) · Display \(keepDisplayOn ? "on" : "off")"
+    }
+
+    /// Whole minutes rounded up (ignoring sub-millisecond float noise), split into hours and minutes.
+    private static func hoursAndMinutes(_ remaining: Duration) -> (hours: Int, minutes: Int) {
+        let seconds = max(0, (remaining.timeInterval * 1000).rounded() / 1000)
+        let minutes = Int((seconds / 60).rounded(.up))
+        return (minutes / 60, minutes % 60)
     }
 }

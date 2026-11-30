@@ -13,7 +13,7 @@ struct WhileAppRow: View {
             Text("While app runs…")
                 .foregroundStyle(.secondary)
             Spacer()
-            Picker("App", selection: $selection) {
+            Picker("App to wait for", selection: $selection) {
                 Text("Choose an app").tag(String?.none)
                 ForEach(runningApps.apps) { app in
                     Label {
@@ -37,6 +37,7 @@ struct WhileAppRow: View {
                 guard let selection else { return }
                 controller.start(.whileRunning(bundleID: selection, name: selectionName ?? selection))
             }
+            .accessibilityLabel("Start while app runs")
             .buttonStyle(.bordered)
             .controlSize(.small)
             .disabled(selection == nil)

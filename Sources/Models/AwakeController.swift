@@ -8,10 +8,6 @@ import os
 final class AwakeController {
     typealias Sleep = @MainActor @Sendable (Duration) async throws -> Void
 
-    enum StopReason: String, Sendable {
-        case user, expired, appQuit, battery
-    }
-
     private(set) var mode: AwakeMode = .off
     private(set) var keepDisplayOn: Bool
     /// The time of the last tick; views read `remaining` relative to it.
@@ -24,6 +20,9 @@ final class AwakeController {
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let wakeObserver: (any WakeObserving)?
     @ObservationIgnored private let appWatcher: any AppTerminationWatching
+    @ObservationIgnored private let battery: any BatteryMonitoring
+    @ObservationIgnored private let notifier: any Notifier
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var assertion: (any PowerAssertionHolding)?
     @ObservationIgnored private var scheduler: Task<Void, Never>?
     @ObservationIgnored private let logger = AppLog.logger(for: AwakeController.self)
@@ -35,7 +34,10 @@ final class AwakeController {
         sleep: @escaping Sleep = { try await Task.sleep(for: $0) },
         calendar: Calendar = .current,
         wakeObserver: (any WakeObserving)? = SystemWakeObserver(),
-        appWatcher: any AppTerminationWatching = AppTerminationWatcher()
+        appWatcher: any AppTerminationWatching = AppTerminationWatcher(),
+        battery: any BatteryMonitoring = BatteryMonitor(),
+        notifier: any Notifier = UserNotifier(),
+        defaults: UserDefaults = .standard
     ) {
         self.assertions = assertions
         self.keepDisplayOn = keepDisplayOn
@@ -44,6 +46,9 @@ final class AwakeController {
         self.calendar = calendar
         self.wakeObserver = wakeObserver
         self.appWatcher = appWatcher
+        self.battery = battery
+        self.notifier = notifier
+        self.defaults = defaults
         self.now = clock()
         wakeObserver?.observeWake { [weak self] in self?.handleWake() }
     }
@@ -56,12 +61,19 @@ final class AwakeController {
     }
 
     /// Starts a mode, replacing any current one.
-    /// Refuses (keeping the current mode) if a "while running" app isn't running.
+    /// Refuses (keeping the current mode) if a "while running" app isn't running,
+    /// or if the battery is already below the cut-off.
     func start(_ request: AwakeRequest) {
         now = clock()
         if case .whileRunning(let bundleID, let name) = request, !appWatcher.isRunning(bundleID: bundleID) {
             errorMessage = "\(name) isn’t running."
             logger.info("Refused: \(bundleID, privacy: .public) isn't running")
+            return
+        }
+        let threshold = PreferenceKey.batteryThreshold(in: defaults)
+        if BatteryCutoff.shouldStop(status: battery.currentStatus(), threshold: threshold), let threshold {
+            errorMessage = "Battery is below \(threshold)%."
+            logger.info("Refused: battery below \(threshold)%")
             return
         }
         activate(request.mode(now: now, calendar: calendar))
@@ -73,7 +85,8 @@ final class AwakeController {
         mode = .off
         reschedule()
         updateAppWatch()
-        logger.info("Stopped (\(reason.rawValue, privacy: .public))")
+        logger.info("Stopped (\(reason.logDescription, privacy: .public))")
+        notify(reason)
     }
 
     /// Pushes back the end of a timed mode. Does nothing for other modes.
@@ -93,11 +106,18 @@ final class AwakeController {
         if isActive { activate(mode) }
     }
 
-    /// Refreshes `now` and ends a timed mode whose end has passed.
+    /// Refreshes `now`, ends a timed mode whose end has passed, and checks the battery.
     func tick() {
         now = clock()
+        guard isActive else { return }
         if let end = mode.endDate, now >= end {
             stop(reason: .expired)
+            return
+        }
+        let status = battery.currentStatus()
+        if BatteryCutoff.shouldStop(status: status, threshold: PreferenceKey.batteryThreshold(in: defaults)),
+           let status {
+            stop(reason: .battery(percent: status.percent))
         }
     }
 
@@ -145,15 +165,22 @@ final class AwakeController {
 
     /// Stops when the last copy of the watched app has quit.
     private func appTerminated(bundleID: String) {
-        guard case .whileRunning(bundleID, _) = mode, !appWatcher.isRunning(bundleID: bundleID) else { return }
-        stop(reason: .appQuit)
+        guard case .whileRunning(bundleID, let name) = mode, !appWatcher.isRunning(bundleID: bundleID) else { return }
+        stop(reason: .appQuit(name: name))
     }
 
-    /// One task per mode: sleeps until the end or the next minute boundary, then ticks.
+    private func notify(_ reason: StopReason) {
+        guard let body = reason.notificationBody else { return }
+        if reason.isOptionalNotification, !PreferenceKey.bool(PreferenceKey.notifyOnEnd, in: defaults) { return }
+        notifier.post(title: "Awake turned off", body: body)
+    }
+
+    /// One task while active: sleeps until the end, the next minute boundary or
+    /// the next battery check (at most 60 s), then ticks.
     private func reschedule() {
         scheduler?.cancel()
         scheduler = nil
-        guard mode.endDate != nil else { return }
+        guard isActive else { return }
         let sleep = self.sleep
         scheduler = Task { [weak self] in
             while !Task.isCancelled {
@@ -165,9 +192,10 @@ final class AwakeController {
         }
     }
 
-    /// Time until the end, or until the remaining time crosses a whole minute.
+    /// Time until the end or until the remaining time crosses a whole minute; 60 s for untimed modes.
     private func nextWakeDelay() -> Duration? {
-        guard let end = mode.endDate else { return nil }
+        guard isActive else { return nil }
+        guard let end = mode.endDate else { return .seconds(60) }
         let left = end.timeIntervalSince(clock())
         guard left > 0 else { return .zero }
         let toMinute = left.truncatingRemainder(dividingBy: 60)

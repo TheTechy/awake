@@ -4,19 +4,13 @@ import Testing
 
 @MainActor
 struct WhileRunningTests {
-    let assertions = FakeAssertionProvider()
-    let apps = FakeAppWatcher()
+    let env = TestHarness()
+    var assertions: FakeAssertionProvider { env.assertions }
+    var apps: FakeAppWatcher { env.apps }
     let transmission = AwakeRequest.whileRunning(bundleID: "org.m0k.transmission", name: "Transmission")
 
     func makeController() -> AwakeController {
-        AwakeController(
-            assertions: assertions,
-            clock: { TestCalendar.date(hour: 10, minute: 0) },
-            sleep: { _ in try await Task.sleep(for: .seconds(3600)) },
-            calendar: TestCalendar.utc,
-            wakeObserver: nil,
-            appWatcher: apps
-        )
+        env.makeController()
     }
 
     @Test func startsAndWatchesRunningApp() {

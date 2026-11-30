@@ -102,3 +102,53 @@ enum TestCalendar {
         return utc.date(from: components) ?? .distantPast
     }
 }
+
+@MainActor
+final class FakeBattery: BatteryMonitoring {
+    var status: BatteryStatus?
+
+    func currentStatus() -> BatteryStatus? { status }
+}
+
+@MainActor
+final class FakeNotifier: Notifier {
+    private(set) var posted: [(title: String, body: String)] = []
+
+    var bodies: [String] { posted.map(\.body) }
+
+    func post(title: String, body: String) {
+        posted.append((title, body))
+    }
+}
+
+/// All the fakes a controller needs, plus a throwaway `UserDefaults`.
+@MainActor
+final class TestHarness {
+    let assertions = FakeAssertionProvider()
+    let clock = FakeClock(TestCalendar.date(hour: 10, minute: 0))
+    let wake = FakeWakeObserver()
+    let apps = FakeAppWatcher()
+    let battery = FakeBattery()
+    let notifier = FakeNotifier()
+    let defaults = UserDefaults(suiteName: "AwakeTests-\(UUID().uuidString)")!
+
+    /// By default the scheduler never fires on its own; tests drive it with `tick()`.
+    func makeController(
+        keepDisplayOn: Bool = true,
+        sleep: AwakeController.Sleep? = nil
+    ) -> AwakeController {
+        let clock = self.clock
+        return AwakeController(
+            assertions: assertions,
+            keepDisplayOn: keepDisplayOn,
+            clock: { clock.date },
+            sleep: sleep ?? { _ in try await Task.sleep(for: .seconds(3600)) },
+            calendar: TestCalendar.utc,
+            wakeObserver: wake,
+            appWatcher: apps,
+            battery: battery,
+            notifier: notifier,
+            defaults: defaults
+        )
+    }
+}

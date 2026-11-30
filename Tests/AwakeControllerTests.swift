@@ -4,23 +4,13 @@ import Testing
 
 @MainActor
 struct AwakeControllerTests {
-    let assertions = FakeAssertionProvider()
-    let clock = FakeClock(TestCalendar.date(hour: 10, minute: 0))
-    let wake = FakeWakeObserver()
-    let apps = FakeAppWatcher()
+    let env = TestHarness()
+    var assertions: FakeAssertionProvider { env.assertions }
+    var clock: FakeClock { env.clock }
+    var wake: FakeWakeObserver { env.wake }
 
-    /// A controller whose scheduler never fires on its own; tests drive it with `tick()`.
     func makeController(keepDisplayOn: Bool = true) -> AwakeController {
-        let clock = self.clock
-        return AwakeController(
-            assertions: assertions,
-            keepDisplayOn: keepDisplayOn,
-            clock: { clock.date },
-            sleep: { _ in try await Task.sleep(for: .seconds(3600)) },
-            calendar: TestCalendar.utc,
-            wakeObserver: wake,
-            appWatcher: apps
-        )
+        env.makeController(keepDisplayOn: keepDisplayOn)
     }
 
     @Test func startsOff() {
@@ -158,14 +148,8 @@ struct AwakeControllerTests {
 
     @Test func schedulerEndsTimedMode() async throws {
         let clock = self.clock
-        let controller = AwakeController(
-            assertions: assertions,
-            clock: { clock.date },
-            sleep: { clock.advance(by: $0) }, // "Sleeping" just moves the fake clock on.
-            calendar: TestCalendar.utc,
-            wakeObserver: wake,
-            appWatcher: apps
-        )
+        // "Sleeping" just moves the fake clock on.
+        let controller = env.makeController(sleep: { clock.advance(by: $0) })
         controller.start(.duration(.seconds(150)))
 
         for _ in 0..<200 where controller.isActive {

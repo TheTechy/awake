@@ -183,9 +183,18 @@ xcuserdata/
 
 ## Milestone 5: Battery safety and notifications
 
-- [ ] `BatteryMonitoring` (IOKit power sources), polled every 60 s while active
-- [ ] Cut-off rule (on battery and below threshold) with unit tests, including "never on AC"
-- [ ] `Notifier` using UserNotifications. Ask permission on first use. Send for ended, app quit and battery cut-off.
+- [x] `BatteryMonitoring` (IOKit power sources), polled every 60 s while active
+- [x] Cut-off rule (on battery and below threshold) with unit tests, including "never on AC"
+- [x] `Notifier` using UserNotifications. Ask permission on first use. Send for ended, app quit and battery cut-off.
+
+**Notes (Milestone 5):**
+- **No separate battery timer:** the single scheduler task now runs whenever Awake is on, waking at least every 60 s, and each tick also checks the battery. This keeps the spec's "one scheduler task".
+- **Threshold:** read from `UserDefaults` (`batteryThreshold`, default 20, 0 = Off) on every check, so the Milestone 6 setting takes effect immediately. Cut-off is strictly below the threshold.
+- **Not in the spec:** starting while on battery below the threshold is **refused** with "Battery is below 20%." rather than starting and cutting off within a minute.
+- **Not in the spec:** "Notify when Awake ends" (`notifyOnEnd`, default on) covers the timer and app-quit notifications. Battery cut-offs are always notified, because they're a safety stop.
+- **Notification text:** title "Awake turned off", body "Time’s up." / "TextEdit quit." / "Battery at 19%." (`StopReason` now holds the app name and battery percent). Stopping it yourself never sends a notification.
+- **Permission and banners:** `UserNotifier` asks for permission on the first notification. A delegate shows banners even while Awake is the active app.
+- **Tests:** they share a `TestHarness` of fakes (battery, notifier, throwaway `UserDefaults`, and so on).
 
 **Check by hand:** set the threshold above your current charge, unplug, and Awake turns off with a notification. Plug back in, start again, and it stays on.
 

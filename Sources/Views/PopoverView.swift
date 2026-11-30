@@ -50,8 +50,7 @@ struct PopoverView: View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(isOn: Binding(
                 get: { controller.isActive },
-                // Default mode becomes a setting in Milestone 6.
-                set: { $0 ? controller.start(.indefinite) : controller.stop() }
+                set: { $0 ? controller.startDefault() : controller.stop() }
             )) {
                 Text("Keep awake")
                     .font(.title3.weight(.medium))

@@ -200,9 +200,15 @@ xcuserdata/
 
 ## Milestone 6: Settings and hotkey
 
-- [ ] Settings: Launch at login, default mode, show remaining time, battery threshold, notify on end, hotkey recorder
-- [ ] `KeyboardShortcuts.Name.toggleAwake`, which toggles with the default mode
-- [ ] Settings take effect immediately
+- [x] Settings: Launch at login, default mode, show remaining time, battery threshold, notify on end, hotkey recorder
+- [x] `KeyboardShortcuts.Name.toggleAwake`, which toggles with the default mode
+- [x] Settings take effect immediately
+
+**Notes (Milestone 6):**
+- `AwakeController.toggle()` and `startDefault()` read the default mode from `UserDefaults` when they run. Both the big switch and the hotkey use them. The controller doesn't import KeyboardShortcuts; `Hotkey.register(toggling:)` connects them once in `AwakeApp.init`.
+- **Taking effect immediately:** all settings are read when used. Changing the battery threshold also runs a battery check straight away instead of waiting up to 60 s.
+- **Hotkey refusals:** if the hotkey can't start (for example, battery below the cut-off), the reason appears in the popover, but nothing pops up. Turning it off with the hotkey never notifies.
+- Settings window sections: Launch at login; hotkey and default mode; battery cut-off and notifications; menu bar.
 
 **Check by hand:** set a hotkey and toggle from another app. Run `make install`, turn on Launch at login, log out and in, and Awake is in the menu bar and Off.
 

@@ -8,6 +8,8 @@ enum PreferenceKey {
     static let showRemainingInMenuBar = "showRemainingInMenuBar"
     /// Bool, default true.
     static let notifyOnEnd = "notifyOnEnd"
+    /// `DefaultMode` raw value, default `.indefinite`.
+    static let defaultMode = "defaultMode"
     /// Int percent; 0 means off. Default 20.
     static let batteryThreshold = "batteryThreshold"
 
@@ -15,6 +17,10 @@ enum PreferenceKey {
 
     static func bool(_ key: String, in defaults: UserDefaults = .standard) -> Bool {
         defaults.object(forKey: key) as? Bool ?? true
+    }
+
+    static func defaultMode(in defaults: UserDefaults = .standard) -> DefaultMode {
+        defaults.string(forKey: defaultMode).flatMap(DefaultMode.init(rawValue:)) ?? .indefinite
     }
 
     /// The battery cut-off percentage, or `nil` when it's off.

@@ -79,6 +79,16 @@ final class AwakeController {
         activate(request.mode(now: now, calendar: calendar))
     }
 
+    /// Starts the default mode from Settings (read now, so changes apply at once).
+    func startDefault() {
+        start(PreferenceKey.defaultMode(in: defaults).request)
+    }
+
+    /// For the big switch and the hotkey: stop if on, otherwise start the default mode.
+    func toggle() {
+        isActive ? stop() : startDefault()
+    }
+
     func stop(reason: StopReason = .user) {
         guard isActive else { return }
         assertion = nil

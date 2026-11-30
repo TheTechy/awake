@@ -2,11 +2,15 @@ import SwiftUI
 
 @main
 struct AwakeApp: App {
-    @State private var controller = AwakeController(
-        keepDisplayOn: PreferenceKey.bool(PreferenceKey.keepDisplayOn)
-    )
+    @State private var controller: AwakeController
     @State private var launchAtLogin = LaunchAtLogin()
     @AppStorage(PreferenceKey.showRemainingInMenuBar) private var showRemaining = true
+
+    init() {
+        let controller = AwakeController(keepDisplayOn: PreferenceKey.bool(PreferenceKey.keepDisplayOn))
+        _controller = State(initialValue: controller)
+        Hotkey.register(toggling: controller)
+    }
 
     var body: some Scene {
         MenuBarExtra {
@@ -17,7 +21,7 @@ struct AwakeApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView(launchAtLogin: launchAtLogin)
+            SettingsView(controller: controller, launchAtLogin: launchAtLogin)
         }
     }
 }
